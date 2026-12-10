@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: PHP syntax
+        run: find lib templates -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JavaScript syntax
+        run: node --check js/holder.js
+      - name: info.xml against the App Store schema
+        run: |
+          sudo apt-get install -y -qq libxml2-utils >/dev/null
+          curl -fsSL https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd
+          xmllint --noout --schema /tmp/info.xsd appinfo/info.xml
+      - name: package (the tarball an App Store release would carry)
+        run: |
+          version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml)
+          mkdir -p build/holder
+          cp -r appinfo lib templates js css img LICENSE build/holder/
+          tar -czf "build/holder-$version.tar.gz" -C build holder
+          tar -tzf "build/holder-$version.tar.gz" | sort
+      - name: no house names in the tree
+        run: |
+          if git grep -nIiE 'lan\.[a-z0-9-]+\.(de|com|net|org)|192\.168\.' -- . ':!.github/workflows/ci.yml'; then
+            echo "::error::found a host name or private address"
+            exit 1
+          fi
