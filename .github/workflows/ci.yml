@@ -28,7 +28,10 @@ jobs:
       - name: info.xml against the App Store schema
         run: |
           sudo apt-get install -y -qq libxml2-utils >/dev/null
+          # Pinned by checksum: a changed schema fails here on purpose. To update, read the diff,
+          # then put the new sha256 below.
           curl -fsSL https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd
+          echo "a8ec208d4be9e507dc28b24e1bb7d8fafa45cbf00ed4b460f1545b131369d362  /tmp/info.xsd" | sha256sum -c -
           xmllint --noout --schema /tmp/info.xsd appinfo/info.xml
       - name: package (the tarball an App Store release would carry)
         run: |

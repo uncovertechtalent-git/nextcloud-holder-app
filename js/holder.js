@@ -23,7 +23,7 @@
 	let current = null
 
 	const FRAME_STYLE = `
-		#header, .cm, .cm-opener { display: none !important; }
+		header#header, .cm, .cm-opener { display: none !important; }
 		html.cm-always-displayed body { width: 100% !important; left: 0 !important; }
 		:root, body {
 			--header-height: 0px !important;
